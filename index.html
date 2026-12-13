@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake and 2048</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main>
+    <section id="menu" class="screen">
+      <h1>Snake and 2048</h1>
+      <button data-game="snake">Snake</button>
+      <button data-game="2048">2048</button>
+    </section>
+
+    <section id="game" class="screen hidden">
+      <div class="bar">
+        <button id="back">Menu</button>
+        <span id="score">0</span>
+      </div>
+      <canvas id="board" width="400" height="400"></canvas>
+    </section>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
