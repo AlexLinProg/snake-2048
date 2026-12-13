@@ -16,6 +16,7 @@ export function createSnake(size = SIZE, rand = Math.random) {
     nextDir: { x: 1, y: 0 },
     food: null,
     score: 0,
+    over: false,
   };
   placeFood(state, rand);
   return state;
@@ -45,13 +46,19 @@ export function turn(state, dir) {
 export function step(state, rand = Math.random) {
   state.dir = state.nextDir;
   const head = state.body[0];
-  const n = state.size;
-  const next = {
-    x: (head.x + state.dir.x + n) % n,
-    y: (head.y + state.dir.y + n) % n,
-  };
+  const next = { x: head.x + state.dir.x, y: head.y + state.dir.y };
+  const eats = state.food && next.x === state.food.x && next.y === state.food.y;
+
+  // the tail moves away this tick, so it doesn't count (unless we grow)
+  const body = eats ? state.body : state.body.slice(0, -1);
+  const out = next.x < 0 || next.y < 0 || next.x >= state.size || next.y >= state.size;
+  if (out || body.some(b => b.x === next.x && b.y === next.y)) {
+    state.over = true;
+    return 'dead';
+  }
+
   state.body.unshift(next);
-  if (state.food && next.x === state.food.x && next.y === state.food.y) {
+  if (eats) {
     state.score += 1;
     placeFood(state, rand);
     return 'eat';
@@ -61,8 +68,9 @@ export function step(state, rand = Math.random) {
 }
 
 function draw(ctx, state) {
-  const cell = ctx.canvas.width / state.size;
-  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  const w = ctx.canvas.width;
+  const cell = w / state.size;
+  ctx.clearRect(0, 0, w, ctx.canvas.height);
   if (state.food) {
     ctx.fillStyle = '#e06c75';
     ctx.fillRect(state.food.x * cell + 2, state.food.y * cell + 2, cell - 4, cell - 4);
@@ -71,23 +79,49 @@ function draw(ctx, state) {
   state.body.forEach(p => {
     ctx.fillRect(p.x * cell + 1, p.y * cell + 1, cell - 2, cell - 2);
   });
+
+  if (state.over) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillRect(0, 0, w, ctx.canvas.height);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(w / 12)}px system-ui, sans-serif`;
+    ctx.fillText('Game over', w / 2, ctx.canvas.height / 2);
+    ctx.font = `${Math.round(w / 24)}px system-ui, sans-serif`;
+    ctx.fillText('Enter or tap to play again', w / 2, ctx.canvas.height / 2 + w / 12);
+  }
 }
 
 export function startSnake(canvas, ui) {
   const ctx = canvas.getContext('2d');
-  const state = createSnake();
-  ui.setScore(0);
+  let state;
+
+  function restart() {
+    state = createSnake();
+    ui.setScore(0);
+    draw(ctx, state);
+  }
 
   function onKey(e) {
+    if (e.key === 'Enter' && state.over) {
+      restart();
+      return;
+    }
     const dir = KEYS[e.key];
     if (!dir) return;
     e.preventDefault();
     turn(state, dir);
   }
 
+  function onTap() {
+    if (state.over) restart();
+  }
+
   document.addEventListener('keydown', onKey);
-  draw(ctx, state);
+  canvas.addEventListener('click', onTap);
+  restart();
   const timer = setInterval(() => {
+    if (state.over) return;
     if (step(state) === 'eat') ui.setScore(state.score);
     draw(ctx, state);
   }, 150);
@@ -95,5 +129,6 @@ export function startSnake(canvas, ui) {
   return function stop() {
     clearInterval(timer);
     document.removeEventListener('keydown', onKey);
+    canvas.removeEventListener('click', onTap);
   };
 }
