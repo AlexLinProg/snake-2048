@@ -3,6 +3,13 @@ import { startSnake } from './snake.js';
 const menu = document.getElementById('menu');
 const game = document.getElementById('game');
 const board = document.getElementById('board');
+const score = document.getElementById('score');
+
+const ui = {
+  setScore(n) {
+    score.textContent = n;
+  },
+};
 
 const games = {
   snake: startSnake,
@@ -20,7 +27,7 @@ document.querySelectorAll('[data-game]').forEach(btn => {
     const start = games[btn.dataset.game];
     if (!start) return;
     show(game);
-    stopGame = start(board);
+    stopGame = start(board, ui);
   });
 });
 
