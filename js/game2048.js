@@ -33,6 +33,61 @@ export function addTile(board, rand = Math.random) {
   return true;
 }
 
+// slides one line towards index 0, each tile merges only once per move
+export function slideRow(row) {
+  const tiles = row.filter(v => v);
+  const out = [];
+  let gained = 0;
+  for (let i = 0; i < tiles.length; i++) {
+    if (tiles[i] === tiles[i + 1]) {
+      out.push(tiles[i] * 2);
+      gained += tiles[i] * 2;
+      i++;
+    } else {
+      out.push(tiles[i]);
+    }
+  }
+  while (out.length < row.length) out.push(0);
+  return { row: out, gained };
+}
+
+// indexes of each line, starting from the side tiles move to
+function lines(dir) {
+  const res = [];
+  for (let a = 0; a < N; a++) {
+    const line = [];
+    for (let b = 0; b < N; b++) {
+      if (dir === 'left') line.push(a * N + b);
+      if (dir === 'right') line.push(a * N + (N - 1 - b));
+      if (dir === 'up') line.push(b * N + a);
+      if (dir === 'down') line.push((N - 1 - b) * N + a);
+    }
+    res.push(line);
+  }
+  return res;
+}
+
+export function move(board, dir) {
+  let moved = false;
+  let gained = 0;
+  lines(dir).forEach(idx => {
+    const res = slideRow(idx.map(i => board[i]));
+    idx.forEach((i, k) => {
+      if (board[i] !== res.row[k]) moved = true;
+      board[i] = res.row[k];
+    });
+    gained += res.gained;
+  });
+  return { moved, gained };
+}
+
+const KEYS = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+};
+
 function draw(ctx, board) {
   const w = ctx.canvas.width;
   const gap = w / 40;
@@ -61,5 +116,19 @@ export function start2048(canvas, ui) {
   ui.setScore(0);
   draw(ctx, board);
 
-  return function stop() {};
+  function onKey(e) {
+    const dir = KEYS[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    if (move(board, dir).moved) {
+      addTile(board);
+      draw(ctx, board);
+    }
+  }
+
+  document.addEventListener('keydown', onKey);
+
+  return function stop() {
+    document.removeEventListener('keydown', onKey);
+  };
 }
