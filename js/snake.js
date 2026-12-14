@@ -17,6 +17,7 @@ export function createSnake(size = SIZE, rand = Math.random) {
     food: null,
     score: 0,
     over: false,
+    paused: false,
   };
   placeFood(state, rand);
   return state;
@@ -35,6 +36,11 @@ export function placeFood(state, rand = Math.random) {
     }
   }
   state.food = free.length ? free[Math.floor(rand() * free.length)] : null;
+}
+
+// a bit faster for every apple, but not crazy
+export function tickMs(score) {
+  return Math.max(60, 150 - score * 4);
 }
 
 export function turn(state, dir) {
@@ -81,15 +87,23 @@ function draw(ctx, state) {
   });
 
   if (state.over) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
-    ctx.fillRect(0, 0, w, ctx.canvas.height);
-    ctx.fillStyle = '#fff';
-    ctx.textAlign = 'center';
-    ctx.font = `bold ${Math.round(w / 12)}px system-ui, sans-serif`;
-    ctx.fillText('Game over', w / 2, ctx.canvas.height / 2);
-    ctx.font = `${Math.round(w / 24)}px system-ui, sans-serif`;
-    ctx.fillText('Enter or tap to play again', w / 2, ctx.canvas.height / 2 + w / 12);
+    overlay(ctx, 'Game over', 'Enter or tap to play again');
+  } else if (state.paused) {
+    overlay(ctx, 'Paused', 'Space or tap to go on');
   }
+}
+
+function overlay(ctx, title, hint) {
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.font = `bold ${Math.round(w / 12)}px system-ui, sans-serif`;
+  ctx.fillText(title, w / 2, h / 2);
+  ctx.font = `${Math.round(w / 24)}px system-ui, sans-serif`;
+  ctx.fillText(hint, w / 2, h / 2 + w / 12);
 }
 
 export function startSnake(canvas, ui) {
@@ -102,33 +116,56 @@ export function startSnake(canvas, ui) {
     draw(ctx, state);
   }
 
+  function setPaused(on) {
+    if (state.over) return;
+    state.paused = on;
+    draw(ctx, state);
+  }
+
   function onKey(e) {
     if (e.key === 'Enter' && state.over) {
       restart();
       return;
     }
+    if (e.key === ' ') {
+      e.preventDefault();
+      setPaused(!state.paused);
+      return;
+    }
     const dir = KEYS[e.key];
-    if (!dir) return;
+    if (!dir || state.paused) return;
     e.preventDefault();
     turn(state, dir);
   }
 
   function onTap() {
     if (state.over) restart();
+    else if (state.paused) setPaused(false);
+  }
+
+  function onHide() {
+    if (document.hidden) setPaused(true);
+  }
+
+  let timer = null;
+  function tick() {
+    if (!state.over && !state.paused) {
+      if (step(state) === 'eat') ui.setScore(state.score);
+      draw(ctx, state);
+    }
+    timer = setTimeout(tick, tickMs(state.score));
   }
 
   document.addEventListener('keydown', onKey);
+  document.addEventListener('visibilitychange', onHide);
   canvas.addEventListener('click', onTap);
   restart();
-  const timer = setInterval(() => {
-    if (state.over) return;
-    if (step(state) === 'eat') ui.setScore(state.score);
-    draw(ctx, state);
-  }, 150);
+  timer = setTimeout(tick, tickMs(0));
 
   return function stop() {
-    clearInterval(timer);
+    clearTimeout(timer);
     document.removeEventListener('keydown', onKey);
+    document.removeEventListener('visibilitychange', onHide);
     canvas.removeEventListener('click', onTap);
   };
 }
