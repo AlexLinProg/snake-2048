@@ -1,4 +1,5 @@
 import { startSnake } from './snake.js';
+import { start2048 } from './game2048.js';
 
 const menu = document.getElementById('menu');
 const game = document.getElementById('game');
@@ -13,6 +14,7 @@ const ui = {
 
 const games = {
   snake: startSnake,
+  2048: start2048,
 };
 
 let stopGame = null;
