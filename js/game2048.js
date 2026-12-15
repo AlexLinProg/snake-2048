@@ -1,3 +1,5 @@
+import { overlay } from './overlay.js';
+
 export const N = 4;
 
 const COLORS = {
@@ -88,7 +90,18 @@ const KEYS = {
   ArrowDown: 'down',
 };
 
-function draw(ctx, board) {
+export function canMove(board) {
+  for (let i = 0; i < board.length; i++) {
+    if (!board[i]) return true;
+    const right = (i % N) < N - 1 ? board[i + 1] : null;
+    const down = i + N < board.length ? board[i + N] : null;
+    if (board[i] === right || board[i] === down) return true;
+  }
+  return false;
+}
+
+function draw(ctx, game) {
+  const board = game.board;
   const w = ctx.canvas.width;
   const gap = w / 40;
   const cell = (w - gap * (N + 1)) / N;
@@ -108,27 +121,62 @@ function draw(ctx, board) {
     ctx.font = `bold ${Math.round(cell / (digits > 3 ? 3.2 : 2.4))}px system-ui, sans-serif`;
     ctx.fillText(v, x + cell / 2, y + cell / 2);
   });
+
+  if (game.over) {
+    overlay(ctx, 'No moves left', 'Enter or tap to try again');
+  } else if (game.won && !game.keepGoing) {
+    overlay(ctx, 'You got 2048!', 'Enter or tap to keep going');
+  }
 }
 
 export function start2048(canvas, ui) {
   const ctx = canvas.getContext('2d');
-  const board = createBoard();
-  ui.setScore(0);
-  draw(ctx, board);
+  let game;
 
-  function onKey(e) {
-    const dir = KEYS[e.key];
-    if (!dir) return;
-    e.preventDefault();
-    if (move(board, dir).moved) {
-      addTile(board);
-      draw(ctx, board);
+  function restart() {
+    game = { board: createBoard(), score: 0, won: false, keepGoing: false, over: false };
+    ui.setScore(0);
+    draw(ctx, game);
+  }
+
+  // Enter and tap do the same thing: close the message on top
+  function confirm() {
+    if (game.over) restart();
+    else if (game.won && !game.keepGoing) {
+      game.keepGoing = true;
+      draw(ctx, game);
     }
   }
 
+  function play(dir) {
+    if (game.over || (game.won && !game.keepGoing)) return;
+    const res = move(game.board, dir);
+    if (!res.moved) return;
+    game.score += res.gained;
+    ui.setScore(game.score);
+    addTile(game.board);
+    if (!game.won && game.board.indexOf(2048) !== -1) game.won = true;
+    if (!canMove(game.board)) game.over = true;
+    draw(ctx, game);
+  }
+
+  function onKey(e) {
+    if (e.key === 'Enter') {
+      confirm();
+      return;
+    }
+    const dir = KEYS[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    play(dir);
+  }
+
   document.addEventListener('keydown', onKey);
+  canvas.addEventListener('click', confirm);
+  restart();
 
   return function stop() {
     document.removeEventListener('keydown', onKey);
+    canvas.removeEventListener('click', confirm);
   };
 }
