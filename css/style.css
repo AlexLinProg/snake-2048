@@ -56,6 +56,8 @@ button:hover {
 canvas {
   display: block;
   background: #111317;
+  /* so swipes don't scroll the page */
+  touch-action: none;
 }
 
 .hidden {

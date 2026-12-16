@@ -1,12 +1,20 @@
 import { overlay } from './overlay.js';
+import { onSwipe } from './swipe.js';
 
 export const SIZE = 20;
 
+const DIRS = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+
 const KEYS = {
-  ArrowUp: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: DIRS.up,
+  ArrowDown: DIRS.down,
+  ArrowLeft: DIRS.left,
+  ArrowRight: DIRS.right,
 };
 
 export function createSnake(size = SIZE, rand = Math.random) {
@@ -148,10 +156,14 @@ export function startSnake(canvas, ui) {
   document.addEventListener('keydown', onKey);
   document.addEventListener('visibilitychange', onHide);
   canvas.addEventListener('click', onTap);
+  const offSwipe = onSwipe(canvas, name => {
+    if (!state.paused && !state.over) turn(state, DIRS[name]);
+  });
   restart();
   timer = setTimeout(tick, tickMs(0));
 
   return function stop() {
+    offSwipe();
     clearTimeout(timer);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('visibilitychange', onHide);

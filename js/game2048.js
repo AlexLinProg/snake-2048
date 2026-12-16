@@ -1,4 +1,5 @@
 import { overlay } from './overlay.js';
+import { onSwipe } from './swipe.js';
 
 export const N = 4;
 
@@ -173,9 +174,11 @@ export function start2048(canvas, ui) {
 
   document.addEventListener('keydown', onKey);
   canvas.addEventListener('click', confirm);
+  const offSwipe = onSwipe(canvas, play);
   restart();
 
   return function stop() {
+    offSwipe();
     document.removeEventListener('keydown', onKey);
     canvas.removeEventListener('click', confirm);
   };
