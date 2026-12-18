@@ -10,14 +10,17 @@
   <main>
     <section id="menu" class="screen">
       <h1>Snake and 2048</h1>
-      <button data-game="snake">Snake</button>
-      <button data-game="2048">2048</button>
+      <button data-game="snake">Snake <small data-best="snake"></small></button>
+      <button data-game="2048">2048 <small data-best="2048"></small></button>
     </section>
 
     <section id="game" class="screen hidden">
       <div class="bar">
         <button id="back">Menu</button>
-        <span id="score">0</span>
+        <span>
+          <span id="score">0</span>
+          <small id="best"></small>
+        </span>
       </div>
       <canvas id="board" width="400" height="400"></canvas>
     </section>

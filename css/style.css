@@ -53,6 +53,18 @@ button:hover {
   font-size: 20px;
 }
 
+small {
+  font-size: 14px;
+  color: #9aa0ab;
+  margin-left: 8px;
+}
+
+#menu button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
 canvas {
   display: block;
   background: #111317;
