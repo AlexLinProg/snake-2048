@@ -14,7 +14,22 @@ const games = {
 };
 
 let current = null;
-let stopGame = null;
+let running = null;
+
+// canvas takes the free space, real pixels = css size * dpr so it stays sharp on phones
+function fitCanvas() {
+  const bar = game.querySelector('.bar');
+  const room = Math.min(game.clientWidth, window.innerHeight - bar.offsetHeight - 48);
+  const size = Math.max(200, Math.floor(room));
+  const dpr = window.devicePixelRatio || 1;
+  board.style.width = size + 'px';
+  board.style.height = size + 'px';
+  board.width = Math.round(size * dpr);
+  board.height = Math.round(size * dpr);
+  if (running) running.redraw();
+}
+
+window.addEventListener('resize', fitCanvas);
 
 const ui = {
   setScore(n) {
@@ -42,13 +57,14 @@ document.querySelectorAll('[data-game]').forEach(btn => {
     if (!start) return;
     current = btn.dataset.game;
     show(game);
-    stopGame = start(board, ui);
+    fitCanvas();
+    running = start(board, ui);
   });
 });
 
 document.getElementById('back').addEventListener('click', () => {
-  if (stopGame) stopGame();
-  stopGame = null;
+  if (running) running.stop();
+  running = null;
   current = null;
   showBest();
   show(menu);

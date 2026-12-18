@@ -162,11 +162,16 @@ export function startSnake(canvas, ui) {
   restart();
   timer = setTimeout(tick, tickMs(0));
 
-  return function stop() {
-    offSwipe();
-    clearTimeout(timer);
-    document.removeEventListener('keydown', onKey);
-    document.removeEventListener('visibilitychange', onHide);
-    canvas.removeEventListener('click', onTap);
+  return {
+    redraw() {
+      draw(ctx, state);
+    },
+    stop() {
+      offSwipe();
+      clearTimeout(timer);
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('visibilitychange', onHide);
+      canvas.removeEventListener('click', onTap);
+    },
   };
 }

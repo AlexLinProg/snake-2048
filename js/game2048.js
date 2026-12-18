@@ -177,9 +177,14 @@ export function start2048(canvas, ui) {
   const offSwipe = onSwipe(canvas, play);
   restart();
 
-  return function stop() {
-    offSwipe();
-    document.removeEventListener('keydown', onKey);
-    canvas.removeEventListener('click', confirm);
+  return {
+    redraw() {
+      draw(ctx, game);
+    },
+    stop() {
+      offSwipe();
+      document.removeEventListener('keydown', onKey);
+      canvas.removeEventListener('click', confirm);
+    },
   };
 }
